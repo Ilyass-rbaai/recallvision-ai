@@ -1,0 +1,69 @@
+# Python virtual environments
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Local configuration
+configs/local.*
+
+# IDE
+.vscode/
+.idea/
+
+# Private visual data
+data/*
+!data/.gitkeep
+
+# Model weights
+models/*
+!models/.gitkeep
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.gguf
+
+# Local databases
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+
+# Vector indexes
+*.faiss
+
+# Logs
+logs/*
+!logs/.gitkeep
+*.log
+
+# Experiment outputs
+mlruns/
+mlartifacts/
+runs/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Build artifacts
+build/
+dist/
+
+# Operating system
+.DS_Store
+Thumbs.db
