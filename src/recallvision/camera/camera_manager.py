@@ -5,13 +5,16 @@ import numpy as np
 class CameraManager:
     """Manage video capture and camera resources."""
 
-    def __init__(self, source:str | int):
+    def __init__(self, source:str | int,  open_timeout: int = 3000, read_timeout: int = 3000):
 
         self.source = source
+        self.open_timeout = open_timeout
+        self.read_timeout = read_timeout
+
         self.cap = None
-        self.fps = .0
+        self.fps = 0.0
         self.frame_count = 0
-        self.start_time = 0
+        self.start_time = 0.0
         self.width = 0
         self.height = 0
 
@@ -22,7 +25,20 @@ class CameraManager:
         if self.is_connected():
             return True
 
-        self.cap = cv.VideoCapture(self.source)
+        if isinstance(self.source, str) and self.source.startswith(("http://", "https://", "rtsp://")):
+            self.cap = cv.VideoCapture(
+                self.source,
+                cv.CAP_FFMPEG,
+                [
+                    cv.CAP_PROP_OPEN_TIMEOUT_MSEC,
+                    self.open_timeout,
+
+                    cv.CAP_PROP_READ_TIMEOUT_MSEC,
+                    self.read_timeout
+                ]
+                )
+        else:
+            self.cap = cv.VideoCapture(self.source)
 
         if not self.cap.isOpened():
             self.release()
@@ -97,3 +113,26 @@ class CameraManager:
             return 0.0
 
         return 1000 / self.fps
+
+    def reconnect(self, max_attempts: int = 5, delay: float = 2.0) -> bool:
+        """Attempt to reconnect to the video source."""
+        self.release()
+        atmp = 0
+        while(atmp < max_attempts):
+            atmp +=1
+            print(f"attempts number: {atmp}")
+            time.sleep(delay)
+            
+            if(self.connect()):
+                    fr = self.read_frame()
+                    if(fr is not None):
+                        
+                        print("Camera reconnected successfully.")
+                     
+                        return True
+                    print("Connection opened but no valid frame received.")
+                    self.release()
+        print("Failed to reconnect to camera.")
+        
+        return False
+            

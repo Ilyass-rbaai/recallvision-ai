@@ -18,10 +18,14 @@ if __name__ == "__main__":
     try:
         # Connect to the camera
         if not camera.connect():
-            raise ConnectionError("Cannot connect to camera")
 
-        print("Camera connected successfully.")
-        print("Press 'q' to exit.")
+            print("Initial connection failed.")
+            print("Trying to reconnect...")
+
+            if not camera.reconnect():
+                raise ConnectionError(
+                "Camera unavailable after multiple attempts."
+                )
 
         while True:
 
@@ -30,8 +34,13 @@ if __name__ == "__main__":
 
             # Check whether the frame is valid
             if frame is None:
-                print("Error: Failed to read frame")
-                break
+                print("Camera connection lost.")
+
+                if not camera.reconnect():
+                    print("Unable to restore connection.")
+                    break
+
+                continue
 
             # Get camera information
             width, height = camera.get_resolution()
