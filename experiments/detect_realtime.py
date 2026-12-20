@@ -3,7 +3,10 @@ import os
 import cv2 as cv
 import torch
 from ultralytics import YOLO
+import time
+from collections import Counter
 
+from recallvision.detection.detection_parser import extract_detections
 from recallvision.camera.camera_manager import CameraManager
 
 
@@ -16,43 +19,43 @@ WINDOW_NAME = "RecallVision AI - Real-Time Detection"
 def main() -> None:
     """Run real-time object detection."""
 
-    # TODO 1: Get CAMERA_URL from environment variables
+    # Get CAMERA_URL from environment variables
     camera_url = os.getenv("CAMERA_URL")
-    # TODO 2: Check whether the URL is configured
+    # Check whether the URL is configured
     if not camera_url:
         raise ValueError("CAMERA_URL is not configured")
-    # TODO 3: Select GPU if available, otherwise CPU
+    #  Select GPU if available, otherwise CPU
     device = 0 if torch.cuda.is_available() else 'cpu'
     if device == 0:
         print(f"Using GPU: {torch.cuda.get_device_name(0)}")
     else:
         print("Using CPU.")
-    # TODO 4: Load YOLO model
+    # Load YOLO model
     model = YOLO(MODEL_PATH)
-    # TODO 5: Create CameraManager instance
+    # Create CameraManager instance
     camera =  CameraManager(camera_url)
     try:
-        # TODO 6: Connect to camera
+        #Connect to camera
         # If connection fails, attempt reconnection
-        camera.connect()
+        
         if not camera.connect():
             print("Initial connection failed.")
             print("Trying to reconnect...")
 
-        if not camera.reconnect():
-            raise ConnectionError(
-            "Camera unavailable after multiple attempts."
-            )
+            if not camera.reconnect():
+                raise ConnectionError(
+                "Camera unavailable after multiple attempts."
+                )
         # If reconnection fails, raise ConnectionError
 
         print("Camera connected successfully.")
         print("Press 'q' to exit.")
-
+        last_log_time = time.perf_counter()
         while True:
 
-            # TODO 7: Read a frame
+            #Read a frame
             frame = camera.read_frame()
-            # TODO 8: Check whether the frame is valid
+            #Check whether the frame is valid
             # If invalid, attempt reconnection
             if frame is None:
                 print("Camera connection lost.")
@@ -66,7 +69,7 @@ def main() -> None:
             # Otherwise, break
             
 
-            # TODO 9: Run YOLO inference
+            #Run YOLO inference
             results = model.predict(
                source=frame,
                 conf=CONFIDENCE_THRESHOLD,
@@ -75,11 +78,40 @@ def main() -> None:
                 save=False,
                 verbose=False
             )
-            # TODO 10: Get annotated frame
-            annotated_image = results[0].plot()
-            # TODO 11: Display annotated frame
-            cv.imshow(WINDOW_NAME, annotated_image)
-            # TODO 12: Exit when 'q' is pressed
+            result = results[0]
+            #Extract structured detections
+            detections = extract_detections(result)
+
+
+            #Count detected objects
+            object_count = len(detections)
+
+            #Extract class names using list comprehension
+            class_names = [detection["class_name"] for detection in detections]
+
+            #Count occurrences using Counter
+            class_counts = Counter(class_names)
+            #Get annotated image
+            annotated_image = result.plot()
+
+            #Display object count using cv.putText()
+            cv.putText(
+                annotated_image,
+                f"Detections: {object_count}",
+                (20, 40),
+                cv.FONT_HERSHEY_SIMPLEX,
+                0.8,
+                (0, 255, 0),
+                2
+            )
+            current_time = time.perf_counter()
+            if current_time - last_log_time >= 1.0:
+                print("\n========== SCENE SUMMARY ==========")
+                print(f"Detected objects: {object_count}")
+                print(f"Classes: {dict(class_counts)}")
+                last_log_time = current_time
+            cv.imshow(WINDOW_NAME, annotated_image)    
+            # Exit when 'q' is pressed
             key = cv.waitKey(1) & 0xFF
             
             if key == ord("q"):
@@ -90,9 +122,9 @@ def main() -> None:
         print("Interrupted by user.")
 
     finally:
-        # TODO 13: Release camera resources
+        #Release camera resources
         camera.release()
-        # TODO 14: Destroy OpenCV windows
+        #Destroy OpenCV windows
         cv.destroyAllWindows()
         print("Resources released successfully.")
 
