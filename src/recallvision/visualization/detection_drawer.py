@@ -26,16 +26,31 @@ BLACK = (0, 0, 0)
 WHITE = (255, 255, 255)
 
 def get_confidence_color(
-    confidence: float
+    confidence: float,
 ) -> tuple[int, int, int]:
-    if 0.0 <= confidence <= 1.0 :
-        if(confidence >= HIGH_CONFIDENCE):
-            return HIGH_CONFIDENCE_COLOR
-        if(confidence >= MEDIUM_CONFIDENCE):
-            return MEDIUM_CONFIDENCE_COLOR
-        if(confidence < MEDIUM_CONFIDENCE):
-            return LOW_CONFIDENCE_COLOR
-    raise ValueError("Confidence must be between 0 and 1.")    
+    """
+    Return a BGR color based on detection confidence.
+
+    Args:
+        confidence: Detection confidence between 0 and 1.
+
+    Returns:
+        A BGR color tuple.
+
+    Raises:
+        ValueError: If confidence is outside the valid range.
+    """
+
+    if not 0.0 <= confidence <= 1.0:
+        raise ValueError("Confidence must be between 0 and 1.")
+
+    if confidence >= HIGH_CONFIDENCE:
+        return HIGH_CONFIDENCE_COLOR
+
+    if confidence >= MEDIUM_CONFIDENCE:
+        return MEDIUM_CONFIDENCE_COLOR
+
+    return LOW_CONFIDENCE_COLOR  
 
 def draw_detections(
     frame: np.ndarray,
