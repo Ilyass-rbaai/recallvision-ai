@@ -8,7 +8,7 @@ from collections import Counter
 
 from recallvision.detection.detection_parser import extract_detections
 from recallvision.camera.camera_manager import CameraManager
-
+from recallvision.visualization.detection_drawer import draw_detections
 
 MODEL_PATH = "models/yolo11n.pt"
 IMAGE_SIZE = 960
@@ -92,7 +92,7 @@ def main() -> None:
             #Count occurrences using Counter
             class_counts = Counter(class_names)
             #Get annotated image
-            annotated_image = result.plot()
+            annotated_image = draw_detections(frame, detections)
 
             #Display object count using cv.putText()
             cv.putText(
@@ -102,7 +102,8 @@ def main() -> None:
                 cv.FONT_HERSHEY_SIMPLEX,
                 0.8,
                 (0, 255, 0),
-                2
+                2,
+                cv.LINE_AA
             )
             current_time = time.perf_counter()
             if current_time - last_log_time >= 1.0:
